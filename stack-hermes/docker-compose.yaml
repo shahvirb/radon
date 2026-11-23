@@ -1,6 +1,7 @@
 services:
   hermes:
-    image: nousresearch/hermes-agent:latest
+    build: .
+    image: my-hermes:latest
     container_name: hermes
     restart: unless-stopped
     command: gateway run
@@ -15,6 +16,8 @@ services:
       HERMES_GID: ${PGID}
     volumes:
       - ${DOCKERDATADIR}/hermes:/opt/data
+      # Reuse the host token only in the sysadmin profile; never copy it into the image.
+      - /etc/nixos/op-service-account.secrets:/opt/data/profiles/sysadmin/.op.env:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - /home/shahvirb/.ssh:/ssh:ro
       - /home/shahvirb/gitsource:/home/shahvirb/gitsource
