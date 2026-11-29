@@ -8,6 +8,8 @@ services:
     ports:
       - "8642:8642"
       - "9119:9119"
+      - "192.168.1.216:19696:19696"  # Hindsight memory web UI (no auth) - LAN only
+      - "4380-4403:4380-4403"  # ad-hoc in-container services (first: lavish-axi on 4387), http://radon:<port>
     env_file:
       - hermes.env
     environment:
