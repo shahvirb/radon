@@ -55,3 +55,12 @@ RUN set -eu; \
 # Claude Code would update itself into the /opt/data volume, and that copy
 # would shadow /usr/local/bin/claude on PATH.
 ENV DISABLE_AUTOUPDATER=1
+
+# Plannotator Inbox LAN proxy (http://radon:4390/, inside the published
+# 4380-4403 range). The proxy script lives on the data volume; this only adds a
+# supervised s6 slot that runs it as hermes and parks itself if it is missing.
+COPY --chmod=0755 s6/plannotator-lan/ /etc/s6-overlay/s6-rc.d/plannotator-lan/
+RUN chmod 0644 /etc/s6-overlay/s6-rc.d/plannotator-lan/type \
+    && mkdir -p /etc/s6-overlay/s6-rc.d/plannotator-lan/dependencies.d \
+    && touch /etc/s6-overlay/s6-rc.d/plannotator-lan/dependencies.d/base \
+             /etc/s6-overlay/s6-rc.d/user/contents.d/plannotator-lan
