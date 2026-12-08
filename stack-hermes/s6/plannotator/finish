@@ -1,0 +1,7 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# Park the slot (125 = do not restart) when the supervisor script is absent;
+# otherwise let s6-supervise restart it after a crash.
+[ -f /opt/data/scripts/plannotator-supervisor.py ] || exit 125
+sleep 2
+exit 0

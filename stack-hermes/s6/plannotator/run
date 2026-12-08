@@ -1,0 +1,17 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# Plannotator: one Inbox + LAN proxy per Hermes profile.
+# The supervisor and its profile list live on the data volume:
+#   /opt/data/scripts/plannotator-supervisor.py
+#   /opt/data/scripts/plannotator-profiles.conf   ("<profile> <port>", re-read every 10 s)
+# so adding a profile needs no image rebuild. Ports are inside the published
+# 4380-4403 range; LAN-only, no auth (decision 2026-12-06).
+# Disable: delete plannotator-supervisor.py (the slot parks).
+script=/opt/data/scripts/plannotator-supervisor.py
+[ -f "$script" ] || exit 0
+
+export HOME=/opt/data
+cd /opt/data
+
+[ "$(id -u)" = 0 ] || exec /opt/hermes/.venv/bin/python "$script"
+exec s6-setuidgid hermes /opt/hermes/.venv/bin/python "$script"
