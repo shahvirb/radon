@@ -1,0 +1,23 @@
+services:
+  watchtower:
+    container_name: watchtower
+    # command: ["--run-once"]
+    env_file: secrets.env
+    environment:
+      REPO_PASS: ""
+      REPO_USER: ""
+      TZ: "${TZ}"
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_INCLUDE_STOPPED: "false"
+      WATCHTOWER_MONITOR_ONLY: "false"
+      WATCHTOWER_NOTIFICATION_TEMPLATE: '{{range .}}{{.Message}}{{println}}{{end}}'
+      WATCHTOWER_NOTIFICATIONS: "shoutrrr"
+      WATCHTOWER_NOTIFICATIONS_LEVEL: "info"
+      WATCHTOWER_SCHEDULE: "0 0 6 * * *"
+      WATCHTOWER_TIMEOUT: "10s"
+    hostname: "${HOSTNAME}"
+    image: nickfedor/watchtower:latest
+    restart: unless-stopped
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /var/run/docker.sock:/var/run/docker.sock

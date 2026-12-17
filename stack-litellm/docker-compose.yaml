@@ -1,0 +1,48 @@
+services:
+  litellm:
+    container_name: litellm
+    image: ghcr.io/berriai/litellm:v1.113.4
+    command: ["--config", "/app/config.yaml", "--num_workers", "1"]
+    env_file:
+      - secrets.env
+    environment:
+      CHATGPT_TOKEN_DIR: /tokens/chatgpt
+      TZ: "${TZ}"
+    ports:
+      # LAN only, like hermes:4517
+      - "192.168.1.216:4000:4000"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ${DOCKERDATADIR}/litellm/chatgpt:/tokens/chatgpt
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-file: "${DOCKERLOGGING_MAXFILE}"
+        max-size: "${DOCKERLOGGING_MAXSIZE}"
+
+  db:
+    container_name: litellm-db
+    image: postgres:16.16-bookworm
+    env_file:
+      - secrets.env
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_DB: litellm
+      TZ: "${TZ}"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "litellm", "-d", "litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - ${DOCKERDATADIR}/litellm/postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-file: "${DOCKERLOGGING_MAXFILE}"
+        max-size: "${DOCKERLOGGING_MAXSIZE}"

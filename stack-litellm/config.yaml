@@ -1,0 +1,79 @@
+# LiteLLM on radon: the single source of truth for which model serves what.
+# Harnesses only ever call the tier names: smart, dumb, local.
+# Everything else in this file is internal and can change without touching a harness.
+
+model_list:
+  # --- smart: Claude Opus first, ChatGPT Sol as fallback -----------------------
+  # Claude works only when the calling harness forwards its own Claude
+  # subscription login (the claude-agent harness does). From any other harness
+  # the Claude step fails on auth and router_settings.fallbacks sends it to Sol.
+  - model_name: smart
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+    model_info:
+      mode: chat
+      supports_function_calling: true
+
+  - model_name: smart-fallback-sol            # internal
+    litellm_params:
+      model: chatgpt/gpt-6.1-sol
+    model_info:
+      mode: chat
+      supports_function_calling: true
+
+  # --- dumb: desktop Qwen4 while the desktop is up, ChatGPT Luna otherwise -----
+  # Background health checks take the desktop out of rotation while it is off
+  # and put it back within ~health_check_interval of it coming up.
+  - model_name: dumb
+    litellm_params:
+      model: lm_studio/qwen/qwen4-35b-a3b
+      api_base: http://cachyos-x8664.fdatxvault.win:1234/v1
+      timeout: 300
+      order: 1
+    model_info:
+      mode: chat
+      max_input_tokens: 8192
+      supports_function_calling: true
+      health_check_timeout: 10
+
+  - model_name: dumb
+    litellm_params:
+      model: chatgpt/gpt-6-luna
+      order: 2
+    model_info:
+      mode: chat
+      supports_function_calling: true
+      disable_background_health_check: true
+
+  # --- local: desktop Qwen4 only, no fallback (nothing leaves the LAN) ---------
+  - model_name: local
+    litellm_params:
+      model: lm_studio/qwen/qwen4-35b-a3b
+      api_base: http://cachyos-x8664.fdatxvault.win:1234/v1
+      timeout: 300
+    model_info:
+      mode: chat
+      max_input_tokens: 8192
+      supports_function_calling: true
+
+router_settings:
+  fallbacks:
+    - smart: ["smart-fallback-sol"]
+    # local: no fallback, on purpose
+  # A Claude auth error means the *caller* has no Claude login (any non-Claude
+  # harness calling `smart`), not that the deployment is broken. Without this,
+  # a few such calls put Opus in cooldown and the Claude harness gets Sol too.
+  # (The `dumb` group keeps its binary health-check filter because it is listed
+  # in background_health_check_model_groups.)
+  allowed_fails_policy:
+    AuthenticationErrorAllowedFails: 1000000
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  background_health_checks: true
+  health_check_interval: 60
+  health_check_staleness_threshold: 120
+  enable_health_check_routing: true
+  # Probe only the desktop, so no cloud quota is spent on health checks.
+  background_health_check_model_groups: ["dumb"]
